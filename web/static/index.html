@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GodFarm — WoW Farm Tracker</title>
+<style>
+  :root {
+    --bg-deep:    #0A0A0B;
+    --bg-panel:   #111214;
+    --bg-widget:  #1A1C1F;
+    --bg-hover:   #222528;
+    --crimson:        #8B0000;
+    --crimson-bright: #C0392B;
+    --crimson-glow:   #FF2D2D;
+    --gold:       #C8A55A;
+    --gold-bright:#F0C060;
+    --text:       #E8E4DC;
+    --text-sec:   #8A8680;
+    --text-muted: #4A4745;
+    --border:     #2A2D31;
+    --success:    #2ECC71;
+    --danger:     #C0392B;
+    --radius:     8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg-deep); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* ---- NAV ---- */
+  nav { background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; height: 52px; gap: 4px; }
+  nav .brand { font-size: 17px; font-weight: 700; color: var(--gold); margin-right: 24px; letter-spacing: .5px; }
+  nav .brand span { color: var(--crimson-bright); }
+  .tab-btn { background: none; border: none; color: var(--text-sec); font-size: 13px; padding: 8px 16px; border-radius: var(--radius); cursor: pointer; transition: background .15s, color .15s; }
+  .tab-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .tab-btn.active { background: var(--crimson); color: #fff; font-weight: 600; }
+
+  /* ---- LAYOUT ---- */
+  .page { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ---- CARDS / PANELS ---- */
+  .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--crimson-bright); padding: 14px 16px 8px; }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+
+  /* ---- KPI ROW ---- */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px 16px; }
+  .kpi-label { font-size: 11px; color: var(--text-sec); margin-bottom: 6px; }
+  .kpi-value { font-size: 26px; font-weight: 700; line-height: 1.15; white-space: pre-line; }
+
+  /* ---- TABLE ---- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--bg-panel); color: var(--text-sec); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(odd) { background: var(--bg-widget); }
+  tbody tr:hover { background: var(--bg-hover); }
+  tbody td { padding: 7px 10px; font-size: 12px; color: var(--text-sec); }
+  tbody td.name { color: var(--text); font-weight: 600; }
+  tbody td.gold { color: var(--gold); font-weight: 600; }
+  tbody td.gph  { color: var(--crimson-glow); font-weight: 700; }
+  .trend-up   { color: var(--success); }
+  .trend-down { color: var(--danger); }
+  .trend-flat { color: var(--text-sec); }
+  .trend-none { color: var(--text-muted); }
+
+  /* ---- TWO-COL ---- */
+  .two-col { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: repeat(2,1fr); } }
+
+  /* ---- FORM ---- */
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-sec); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 7px 10px; background: var(--bg-widget); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 13px; outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus { border-color: var(--crimson-bright); }
+  select option { background: var(--bg-widget); }
+  textarea { resize: vertical; min-height: 60px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .btn-primary { background: var(--crimson); color: #fff; width: 100%; justify-content: center; margin-top: 4px; }
+  .btn-primary:hover { background: var(--crimson-bright); }
+  .btn-ghost { background: var(--bg-widget); color: var(--text-sec); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-hover); color: var(--text); }
+  .btn-danger { background: var(--bg-widget); color: var(--text-sec); border: 1px solid var(--crimson-bright); }
+  .btn-danger:hover { background: var(--crimson); color: #fff; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  /* ---- DYNAMIC ROWS ---- */
+  .dyn-row { display: flex; gap: 6px; align-items: center; background: var(--bg-widget); border-radius: 6px; padding: 6px 8px; margin-bottom: 4px; }
+  .dyn-row input, .dyn-row select { flex: 1; margin: 0; }
+  .dyn-row .rm { flex: 0 0 28px; background: var(--crimson); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; height: 28px; display: flex; align-items: center; justify-content: center; }
+  .dyn-row .rm:hover { background: var(--crimson-bright); }
+  .add-row-btn { width: 100%; background: var(--bg-widget); border: 1px dashed var(--border); color: var(--text-sec); padding: 6px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: background .15s; }
+  .add-row-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+  /* ---- SESSION CARDS ---- */
+  .session-list { display: flex; flex-direction: column; gap: 8px; }
+  .session-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); display: grid; grid-template-columns: 4px 1fr auto; overflow: hidden; }
+  .session-card .accent { background: var(--crimson); }
+  .session-card .body { padding: 10px 12px; }
+  .session-card .zone  { font-size: 13px; font-weight: 700; color: var(--text); }
+  .session-card .meta  { font-size: 11px; color: var(--text-sec); margin: 2px 0 6px; }
+  .session-card .farm-items { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+  .session-card .notes-text { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--bg-widget); border-radius: 4px; padding: 3px 8px; display: flex; flex-direction: column; align-items: center; }
+  .chip .chip-label { font-size: 9px; color: var(--text-muted); }
+  .chip .chip-value { font-size: 11px; font-weight: 700; }
+  .session-card .actions { padding: 10px 10px 10px 0; display: flex; flex-direction: column; gap: 4px; }
+  .icon-btn { background: var(--bg-widget); border: none; border-radius: 4px; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-sec); font-size: 14px; transition: background .15s; }
+  .icon-btn:hover { background: var(--crimson); color: #fff; }
+  .session-card .date { font-size: 10px; color: var(--text-muted); margin-top: 4px; text-align: right; }
+
+  /* ---- ITEM CARDS ---- */
+  .item-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 6px; }
+  .item-card-header { display: flex; align-items: center; padding: 10px 12px; gap: 10px; cursor: pointer; }
+  .item-card-header:hover { background: var(--bg-hover); border-radius: var(--radius); }
+  .item-name { font-weight: 700; color: var(--text); flex: 1; }
+  .item-meta { font-size: 11px; color: var(--text-sec); }
+  .item-price { font-size: 14px; font-weight: 700; color: var(--gold); margin-right: 8px; }
+  .item-trend { font-size: 11px; margin-right: 8px; }
+  .history-panel { display: none; border-top: 1px solid var(--border); padding: 8px 12px 12px; }
+  .history-panel.open { display: block; }
+  .history-table th { font-size: 10px; }
+  .history-table td { font-size: 11px; }
+
+  /* ---- STATS ---- */
+  .stat-row { display: flex; justify-content: space-between; align-items: center; background: var(--bg-widget); border-radius: 6px; padding: 8px 12px; margin-bottom: 4px; }
+  .stat-row .stat-label { font-size: 12px; color: var(--text-sec); }
+  .stat-row .stat-val { font-size: 12px; font-weight: 700; }
+
+  /* ---- DANGER ---- */
+  .danger-card { border-color: var(--crimson); }
+  .danger-title { color: var(--danger); font-size: 13px; font-weight: 700; padding: 14px 16px 6px; }
+  .danger-sub { font-size: 11px; color: var(--text-sec); padding: 0 16px 10px; }
+  .danger-btns { display: flex; gap: 10px; padding: 0 16px 16px; flex-wrap: wrap; }
+
+  /* ---- TOGGLE ---- */
+  .toggle-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .toggle-row label { font-size: 12px; color: var(--text-sec); cursor: pointer; }
+  input[type=checkbox] { width: auto; accent-color: var(--crimson-bright); width: 16px; height: 16px; cursor: pointer; }
+
+  /* ---- NET PREVIEW ---- */
+  .net-preview { font-size: 12px; color: var(--gold); margin: 4px 0 8px; min-height: 18px; }
+
+  /* ---- TOAST ---- */
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 20px; font-size: 13px; color: var(--text); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 9999; max-width: 340px; }
+  #toast.show { opacity: 1; }
+  #toast.ok   { border-color: var(--success); color: var(--success); }
+  #toast.err  { border-color: var(--danger);  color: var(--danger); }
+
+  /* ---- EMPTY ---- */
+  .empty { text-align: center; color: var(--text-muted); padding: 32px; font-size: 13px; }
+
+  /* ---- SEARCH ---- */
+  .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-row input { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="brand">⚔ God<span>Farm</span></div>
+  <button class="tab-btn active" onclick="showTab('dashboard')">📊 Dashboard</button>
+  <button class="tab-btn" onclick="showTab('sessions')">⚔ Sesiones</button>
+  <button class="tab-btn" onclick="showTab('items')">📦 Items & Precios</button>
+  <button class="tab-btn" onclick="showTab('export')">📤 Exportar</button>
+</nav>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ====================================================================== -->
+<!-- DASHBOARD                                                               -->
+<!-- ====================================================================== -->
+<div id="page-dashboard" class="page active">
+  <div class="kpi-row" id="kpi-row">
+    <div class="kpi-card"><div class="kpi-label">💰 Beneficio Neto Total</div><div class="kpi-value" id="kpi-net" style="color:var(--gold-bright)">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">⏱ Horas Farmeadas</div><div class="kpi-value" id="kpi-hours">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">🔥 Mejor GPH</div><div class="kpi-value" id="kpi-gph" style="color:var(--crimson-glow)">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">🏆 Mejor Material</div><div class="kpi-value" id="kpi-item" style="color:var(--gold)">—</div></div>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <div class="section-title" style="margin:0">Catálogo de Materiales — Precios y Tendencias</div>
+    <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">⟳ Actualizar</button>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Material</th><th>Expansión</th><th>Categoría</th>
+          <th>Último Precio</th><th>Registros</th><th>Tendencia</th>
+        </tr></thead>
+        <tbody id="items-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- SESSIONS                                                                -->
+<!-- ====================================================================== -->
+<div id="page-sessions" class="page">
+  <div class="two-col">
+    <!-- LEFT: new session form -->
+    <div class="card" style="padding:16px">
+      <div class="card-title" style="padding:0 0 10px">Nueva Sesión</div>
+
+      <div class="form-group">
+        <label>Zona / Ubicación</label>
+        <input id="s-zone" placeholder="Ej: Thaldraszus, Plaguefall…">
+      </div>
+      <div class="form-group">
+        <label>Expansión</label>
+        <select id="s-expansion"></select>
+      </div>
+      <div class="form-group">
+        <label>Duración (minutos)</label>
+        <input id="s-duration" type="number" min="1" placeholder="60">
+      </div>
+      <div class="form-group">
+        <label>Notas (opcional)</label>
+        <textarea id="s-notes" placeholder="Observaciones…"></textarea>
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title" style="padding:0 0 8px">Items Farmeados</div>
+      <div id="item-rows"></div>
+      <button class="add-row-btn" onclick="addItemRow()">+ Añadir Item</button>
+
+      <div class="divider"></div>
+      <div class="card-title" style="padding:0 0 8px">Gastos Adicionales</div>
+      <div id="expense-rows"></div>
+      <button class="add-row-btn" onclick="addExpenseRow()">+ Añadir Gasto</button>
+
+      <div class="divider"></div>
+      <button class="btn btn-primary" onclick="saveSession()">💾 Guardar Sesión</button>
+    </div>
+
+    <!-- RIGHT: session history -->
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="section-title" style="margin:0">Historial de Sesiones</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadSessions()">⟳ Actualizar</button>
+      </div>
+      <div class="session-list" id="session-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- ITEMS & PRICES                                                          -->
+<!-- ====================================================================== -->
+<div id="page-items" class="page">
+  <div class="two-col">
+    <!-- LEFT -->
+    <div class="card" style="padding:16px">
+      <div class="card-title" style="padding:0 0 10px">Nuevo Material</div>
+      <div class="form-group"><label>Nombre</label><input id="i-name" placeholder="Ej: Ironweed, Twilight Jasmine…"></div>
+      <div class="form-group"><label>Expansión</label><select id="i-expansion"></select></div>
+      <div class="form-group"><label>Categoría</label><select id="i-category"></select></div>
+      <button class="btn btn-primary" onclick="addItem()">+ Añadir Material</button>
+
+      <div class="divider"></div>
+      <div class="card-title" style="padding:0 0 10px">Registrar Venta (AH)</div>
+      <div class="form-group"><label>Item</label>
+        <select id="p-item"></select>
+      </div>
+      <div class="form-group"><label>Precio Unitario Bruto (oro)</label><input id="p-price" type="number" step="0.0001" min="0" placeholder="120.5"></div>
+      <div class="form-group"><label>Cantidad Vendida</label><input id="p-qty" type="number" min="1" value="1"></div>
+      <div class="toggle-row">
+        <input type="checkbox" id="p-ahcut" checked>
+        <label for="p-ahcut">Descontar 5% comisión AH</label>
+      </div>
+      <div class="net-preview" id="p-net-preview">Precio neto: —</div>
+      <button class="btn btn-primary" onclick="recordPrice()">📈 Registrar Precio de Venta</button>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="search-row">
+        <input id="item-search" placeholder="🔍 Buscar material…" oninput="filterItems()">
+      </div>
+      <div id="items-catalog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- EXPORT                                                                  -->
+<!-- ====================================================================== -->
+<div id="page-export" class="page">
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+    <!-- Export card -->
+    <div class="card" style="padding:16px">
+      <div class="card-title" style="padding:0 0 10px">📊 Exportar a CSV</div>
+      <p style="font-size:12px; color:var(--text-sec); margin-bottom:16px; line-height:1.5">
+        Exporta todas las sesiones, historial de precios y gastos a un archivo .csv.
+      </p>
+      <a id="export-link" href="/api/export/csv" download="godfarm_export.csv">
+        <button class="btn btn-primary" style="margin-top:0">💾 Descargar CSV</button>
+      </a>
+    </div>
+
+    <!-- Stats card -->
+    <div class="card" style="padding:16px">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div class="card-title" style="padding:0">📈 Estadísticas Globales</div>
+        <button class="btn btn-ghost btn-sm" onclick="loadExportStats()">⟳ Actualizar</button>
+      </div>
+      <div id="export-stats"></div>
+    </div>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="card danger-card">
+    <div class="danger-title">⚠️ Zona de Peligro</div>
+    <div class="danger-sub">Estas acciones son irreversibles. Exporta tus datos antes de proceder.</div>
+    <div class="danger-btns">
+      <button class="btn btn-danger" onclick="clearPriceHistory()">🗑 Borrar Historial de Precios</button>
+      <button class="btn btn-danger" onclick="clearAllSessions()">🗑 Borrar Todas las Sesiones</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// UTILS
+// ============================================================
+const $ = id => document.getElementById(id);
+
+function showTab(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  $(`page-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'sessions')  loadSessions();
+  if (name === 'items')     loadItemsCatalog();
+  if (name === 'export')    loadExportStats();
+}
+
+function toast(msg, type = 'ok') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = '', 3000);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+function fmtGold(n) {
+  return Number(n).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' g';
+}
+
+function trendClass(t) {
+  if (t.includes('Subiendo')) return 'trend-up';
+  if (t.includes('Bajando'))  return 'trend-down';
+  if (t.includes('Sin'))      return 'trend-none';
+  return 'trend-flat';
+}
+
+// ============================================================
+// META (expansions / categories)
+// ============================================================
+let META = { expansions: [], categories: [] };
+
+async function loadMeta() {
+  META = await api('/api/meta');
+  ['s-expansion','i-expansion'].forEach(id => {
+    const sel = $(id);
+    sel.innerHTML = META.expansions.map(e => `<option>${e}</option>`).join('');
+  });
+  const catSel = $('i-category');
+  catSel.innerHTML = META.categories.map(c => `<option>${c}</option>`).join('');
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+async function loadDashboard() {
+  const [stats, items] = await Promise.all([
+    api('/api/dashboard'),
+    api('/api/items'),
+  ]);
+
+  $('kpi-net').textContent   = fmtGold(stats.total_net_gold);
+  $('kpi-hours').textContent = `${stats.total_hours} h`;
+  $('kpi-gph').textContent   = `${fmtGold(stats.best_gph)}/h\n${stats.best_zone}`;
+  $('kpi-item').textContent  = `${stats.best_item}\n${fmtGold(stats.best_item_gold)}`;
+
+  const tbody = $('items-table-body');
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">No hay materiales registrados todavía.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = items.map(i => `
+    <tr>
+      <td class="name">${i.name}</td>
+      <td>${i.expansion}</td>
+      <td>${i.category}</td>
+      <td class="gold">${Number(i.last_price).toLocaleString('es-ES', {minimumFractionDigits:2,maximumFractionDigits:2})} g</td>
+      <td>${i.price_records}</td>
+      <td class="${trendClass(i.trend)}">${i.trend}</td>
+    </tr>`).join('');
+}
+
+// ============================================================
+// SESSIONS
+// ============================================================
+let _allItems = [];
+
+async function loadSessions() {
+  _allItems = await api('/api/items');
+  const sessions = await api('/api/sessions');
+  renderSessions(sessions);
+  updateSessionItemCombos();
+}
+
+function updateSessionItemCombos() {
+  document.querySelectorAll('.item-row-combo').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = _allItems.map(i => `<option>${i.name}</option>`).join('');
+    if (_allItems.find(i => i.name === cur)) sel.value = cur;
+  });
+}
+
+function renderSessions(sessions) {
+  const list = $('session-list');
+  if (!sessions.length) {
+    list.innerHTML = '<div class="empty">No hay sesiones registradas.</div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s => {
+    const itemsText = s.items && s.items.length
+      ? '🧪 ' + s.items.map(i => `${i.name} ×${i.quantity}`).join('  ')
+      : '';
+    const notesText = s.notes ? `📝 ${s.notes}` : '';
+    return `
+    <div class="session-card">
+      <div class="accent"></div>
+      <div class="body">
+        <div class="zone">📍 ${s.zone}</div>
+        <div class="meta">${s.expansion} • ${s.duration_min} min</div>
+        ${itemsText ? `<div class="farm-items">${itemsText}</div>` : ''}
+        ${notesText ? `<div class="notes-text">${notesText}</div>` : ''}
+        <div class="chips">
+          <div class="chip"><span class="chip-label">Neto</span><span class="chip-value" style="color:var(--gold)">${fmtGold(s.net_gold)}</span></div>
+          <div class="chip"><span class="chip-label">Gastos</span><span class="chip-value" style="color:var(--danger)">${fmtGold(s.expenses)}</span></div>
+          <div class="chip"><span class="chip-label">GPH</span><span class="chip-value" style="color:var(--crimson-glow)">${fmtGold(s.gph)}/h</span></div>
+        </div>
+        <div class="date">${(s.created_at||'').slice(0,16)}</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" title="Eliminar" onclick="deleteSession(${s.session_id})">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addItemRow() {
+  const container = $('item-rows');
+  const div = document.createElement('div');
+  div.className = 'dyn-row';
+  const opts = _allItems.map(i => `<option>${i.name}</option>`).join('') || '<option>— Sin items —</option>';
+  div.innerHTML = `
+    <select class="item-row-combo">${opts}</select>
+    <input type="number" min="1" placeholder="Cant." style="max-width:80px">
+    <button class="rm" onclick="this.parentElement.remove()">✕</button>`;
+  container.appendChild(div);
+}
+
+function addExpenseRow() {
+  const container = $('expense-rows');
+  const div = document.createElement('div');
+  div.className = 'dyn-row';
+  div.innerHTML = `
+    <input placeholder="Descripción">
+    <input type="number" min="0" step="0.01" placeholder="Oro" style="max-width:90px">
+    <button class="rm" onclick="this.parentElement.remove()">✕</button>`;
+  container.appendChild(div);
+}
+
+async function saveSession() {
+  const zone     = $('s-zone').value.trim();
+  const expansion= $('s-expansion').value;
+  const duration = parseInt($('s-duration').value);
+  const notes    = $('s-notes').value.trim();
+
+  if (!zone) { toast('La zona es obligatoria.', 'err'); return; }
+  if (!duration || duration <= 0) { toast('La duración debe ser un número positivo.', 'err'); return; }
+
+  const items = [];
+  document.querySelectorAll('#item-rows .dyn-row').forEach(row => {
+    const [sel, qty] = row.querySelectorAll('select, input');
+    const q = parseInt(qty?.value);
+    if (sel?.value && q > 0) items.push({ name: sel.value, quantity: q });
+  });
+
+  const expenses = [];
+  document.querySelectorAll('#expense-rows .dyn-row').forEach(row => {
+    const [desc, amount] = row.querySelectorAll('input');
+    const a = parseFloat(amount?.value);
+    if (desc?.value.trim() && !isNaN(a)) expenses.push({ description: desc.value.trim(), amount: a });
+  });
+
+  try {
+    const s = await api('/api/sessions', {
+      method: 'POST',
+      body: JSON.stringify({ zone, expansion, duration_min: duration, notes, items, expenses }),
+    });
+    toast(`✓ Sesión guardada — GPH: ${fmtGold(s.gph)}/h`);
+    $('s-zone').value = ''; $('s-duration').value = ''; $('s-notes').value = '';
+    $('item-rows').innerHTML = ''; $('expense-rows').innerHTML = '';
+    loadSessions();
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function deleteSession(id) {
+  if (!confirm('¿Eliminar esta sesión y todos sus datos?')) return;
+  await api(`/api/sessions/${id}`, { method: 'DELETE' });
+  toast('Sesión eliminada.');
+  loadSessions();
+}
+
+// ============================================================
+// ITEMS & PRICES
+// ============================================================
+let _catalogItems = [];
+
+async function loadItemsCatalog() {
+  _catalogItems = await api('/api/items');
+  renderCatalog(_catalogItems);
+  updatePriceCombo();
+  updateSessionItemCombos();
+}
+
+function updatePriceCombo() {
+  const sel = $('p-item');
+  sel.innerHTML = _catalogItems.map(i => `<option value="${i.id}">${i.name}</option>`).join('') || '<option>— Sin items —</option>';
+}
+
+function filterItems() {
+  const q = $('item-search').value.toLowerCase();
+  renderCatalog(_catalogItems.filter(i => i.name.toLowerCase().includes(q)));
+}
+
+function renderCatalog(items) {
+  const el = $('items-catalog');
+  if (!items.length) { el.innerHTML = '<div class="empty">No se encontraron materiales.</div>'; return; }
+  el.innerHTML = items.map(i => `
+    <div class="item-card" id="icard-${i.id}">
+      <div class="item-card-header" onclick="toggleHistory(${i.id})">
+        <div style="flex:1">
+          <div class="item-name">${i.name}</div>
+          <div class="item-meta">${i.expansion} • ${i.category}</div>
+        </div>
+        <span class="item-price">${Number(i.last_price).toFixed(2)} g</span>
+        <span class="item-trend ${trendClass(i.trend)}">${i.trend}</span>
+        <button class="icon-btn" style="margin-left:4px" title="Ver historial">▼</button>
+        <button class="icon-btn" title="Eliminar" onclick="event.stopPropagation(); deleteItem(${i.id}, '${i.name.replace(/'/g,"\\'")}')">🗑</button>
+      </div>
+      <div class="history-panel" id="hist-${i.id}">
+        <div style="color:var(--text-muted);font-size:11px;padding:6px 0">Cargando historial…</div>
+      </div>
+    </div>`).join('');
+}
+
+async function toggleHistory(itemId) {
+  const panel = $(`hist-${itemId}`);
+  const isOpen = panel.classList.contains('open');
+  panel.classList.toggle('open');
+  if (!isOpen) {
+    const history = await api(`/api/prices/${itemId}`);
+    if (!history.length) {
+      panel.innerHTML = '<div style="color:var(--text-muted);font-size:11px;padding:8px 0">Sin registros de precio todavía.</div>';
+      return;
+    }
+    const rows = [...history].reverse().slice(0, 20).map(r => `
+      <tr>
+        <td>${r.recorded_at.slice(0,16)}</td>
+        <td class="gold">${Number(r.unit_price).toFixed(4)} g</td>
+        <td>${r.quantity_sold}</td>
+        <td style="color:${r.ah_cut_applied ? 'var(--success)' : 'var(--danger)'}">${r.ah_cut_applied ? '✓' : '✗'}</td>
+      </tr>`).join('');
+    panel.innerHTML = `
+      <table class="history-table" style="width:100%">
+        <thead><tr><th>Fecha</th><th>Precio Neto/u</th><th>Cantidad</th><th>AH Cut</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+}
+
+async function addItem() {
+  const name     = $('i-name').value.trim();
+  const expansion= $('i-expansion').value;
+  const category = $('i-category').value;
+  if (!name) { toast('El nombre es obligatorio.', 'err'); return; }
+  try {
+    await api('/api/items', { method: 'POST', body: JSON.stringify({ name, expansion, category }) });
+    toast(`✓ '${name}' añadido al catálogo.`);
+    $('i-name').value = '';
+    loadItemsCatalog();
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+async function deleteItem(id, name) {
+  if (!confirm(`¿Eliminar '${name}' y su historial?`)) return;
+  await api(`/api/items/${id}`, { method: 'DELETE' });
+  toast('Item eliminado.');
+  loadItemsCatalog();
+}
+
+// Net price preview
+function updateNetPreview() {
+  const price = parseFloat($('p-price').value);
+  const qty   = parseInt($('p-qty').value) || 1;
+  const cut   = $('p-ahcut').checked;
+  if (isNaN(price) || price < 0) { $('p-net-preview').textContent = 'Precio neto: —'; return; }
+  const net = cut ? price * 0.95 : price;
+  $('p-net-preview').textContent = `Precio neto/u: ${net.toFixed(4)} g  |  Total: ${(net*qty).toFixed(2)} g`;
+}
+$('p-price').addEventListener('input', updateNetPreview);
+$('p-qty').addEventListener('input', updateNetPreview);
+$('p-ahcut').addEventListener('change', updateNetPreview);
+
+async function recordPrice() {
+  const itemId = $('p-item').value;
+  const price  = parseFloat($('p-price').value);
+  const qty    = parseInt($('p-qty').value) || 1;
+  const ahcut  = $('p-ahcut').checked;
+  if (!itemId) { toast('Selecciona un item.', 'err'); return; }
+  if (isNaN(price) || price < 0) { toast('Introduce un precio válido.', 'err'); return; }
+  try {
+    await api('/api/prices', { method: 'POST', body: JSON.stringify({ item_id: parseInt(itemId), unit_price: price, quantity: qty, ah_cut: ahcut }) });
+    toast('✓ Precio registrado.');
+    $('p-price').value = ''; $('p-qty').value = '1'; $('p-net-preview').textContent = 'Precio neto: —';
+    loadItemsCatalog();
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+async function loadExportStats() {
+  const stats = await api('/api/dashboard');
+  $('export-stats').innerHTML = [
+    ['Sesiones totales', stats.total_sessions, 'var(--text)'],
+    ['Horas farmeadas', `${stats.total_hours} h`, 'var(--text)'],
+    ['Beneficio neto acumulado', `${fmtGold(stats.total_net_gold)}`, 'var(--gold-bright)'],
+    ['Mejor GPH registrado', `${fmtGold(stats.best_gph)}/h`, 'var(--crimson-glow)'],
+    ['Mejor zona', stats.best_zone, 'var(--text-sec)'],
+    ['Material más rentable', stats.best_item, 'var(--gold)'],
+  ].map(([label, value, color]) => `
+    <div class="stat-row">
+      <span class="stat-label">${label}</span>
+      <span class="stat-val" style="color:${color}">${value}</span>
+    </div>`).join('');
+}
+
+async function clearPriceHistory() {
+  if (!confirm('¿Eliminar TODO el historial de precios? Esta acción no se puede deshacer.')) return;
+  await api('/api/prices/all', { method: 'DELETE' });
+  toast('Historial de precios eliminado.');
+  loadExportStats();
+}
+
+async function clearAllSessions() {
+  if (!confirm('¿Eliminar TODAS las sesiones? Esta acción no se puede deshacer.')) return;
+  await api('/api/sessions/all', { method: 'DELETE' });
+  toast('Todas las sesiones eliminadas.');
+  loadExportStats();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(async () => {
+  await loadMeta();
+  await loadDashboard();
+})();
+</script>
+</body>
+</html>
