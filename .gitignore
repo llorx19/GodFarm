@@ -1,0 +1,18 @@
+# Base de datos — contiene tus datos personales
+wow_tracker.db
+
+# Entorno virtual — cada usuario instala el suyo
+venv/
+env/
+
+# Archivos compilados de Python — se generan solos
+__pycache__/
+*.pyc
+*.pyo
+
+# Archivos del sistema Windows
+Thumbs.db
+desktop.ini
+
+# Exportaciones CSV — son backups personales
+*.csv
