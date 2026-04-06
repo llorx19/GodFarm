@@ -94,40 +94,52 @@ def _build_export_card(parent):
 def _build_stats_card(parent):
     card = _section_card(parent, "📈  Estadísticas Globales", col=1)
 
-    stats = logic.get_dashboard_stats()
+    stat_labels: list[tuple[str, str, ctk.CTkLabel]] = []
 
-    data = [
-        ("Sesiones totales registradas",  str(stats["total_sessions"]),  T.TEXT_PRIMARY),
-        ("Horas totales farmeadas",        f"{stats['total_hours']} h",   T.TEXT_PRIMARY),
-        ("Beneficio neto acumulado",       f"{stats['total_net_gold']:,.0f} g", T.GOLD_BRIGHT),
-        ("Mejor GPH registrado",           f"{stats['best_gph']:,.0f} g/h", T.CRIMSON_GLOW),
-        ("Mejor zona",                     stats["best_zone"],            T.TEXT_SECONDARY),
-        ("Material más rentable",          stats["best_item"],            T.GOLD_WOW),
+    row_defs = [
+        ("Sesiones totales registradas", T.TEXT_PRIMARY),
+        ("Horas totales farmeadas",      T.TEXT_PRIMARY),
+        ("Beneficio neto acumulado",     T.GOLD_BRIGHT),
+        ("Mejor GPH registrado",         T.CRIMSON_GLOW),
+        ("Mejor zona",                   T.TEXT_SECONDARY),
+        ("Material más rentable",        T.GOLD_WOW),
     ]
 
-    for label, value, color in data:
+    for label, color in row_defs:
         row = ctk.CTkFrame(card, fg_color=T.BG_WIDGET, corner_radius=4)
         row.pack(fill="x", padx=14, pady=3)
         ctk.CTkLabel(row, text=label, font=T.FONT_SMALL,
                      text_color=T.TEXT_SECONDARY, anchor="w", width=220
                      ).pack(side="left", padx=10, pady=7)
-        ctk.CTkLabel(row, text=value, font=(T.FONT_FAMILY, 11, "bold"),
-                     text_color=color, anchor="e"
-                     ).pack(side="right", padx=10)
+        val_lbl = ctk.CTkLabel(row, text="—", font=(T.FONT_FAMILY, 11, "bold"),
+                               text_color=color, anchor="e")
+        val_lbl.pack(side="right", padx=10)
+        stat_labels.append((label, color, val_lbl))
 
     ctk.CTkButton(card, text="⟳  Actualizar Estadísticas",
                   fg_color=T.BG_WIDGET, hover_color=T.BG_HOVER,
                   border_color=T.BORDER, border_width=1,
                   text_color=T.TEXT_SECONDARY, corner_radius=T.RADIUS,
-                  command=lambda: _refresh_stats(card, data)
+                  command=lambda: _refresh_stats(stat_labels)
                   ).pack(fill="x", padx=14, pady=(10, 14))
 
+    # Carga inicial
+    _refresh_stats(stat_labels)
 
-def _refresh_stats(card, _):
-    """Reconstruye la sección de stats (vuelve a leer la BD)."""
-    # Sencillo: destruimos el contenido y lo reconstruimos llamando de nuevo
-    # Esto es una simplificación; en producción usaríamos referencias directas.
-    pass  # La pestaña se refresca al cambiar de tab; aquí podría hacerse dinámico.
+
+def _refresh_stats(stat_labels: list):
+    """Reconsulta la BD y actualiza los labels de estadísticas."""
+    stats = logic.get_dashboard_stats()
+    values = [
+        str(stats["total_sessions"]),
+        f"{stats['total_hours']} h",
+        f"{stats['total_net_gold']:,.0f} g",
+        f"{stats['best_gph']:,.0f} g/h",
+        stats["best_zone"],
+        stats["best_item"],
+    ]
+    for (_, color, lbl), value in zip(stat_labels, values):
+        lbl.configure(text=value, text_color=color)
 
 
 def _build_danger_zone(parent):

@@ -278,7 +278,7 @@ def _session_card(parent, summary: dict, frame):
 
     # Barra lateral de color
     accent = ctk.CTkFrame(card, fg_color=T.CRIMSON, corner_radius=0, width=4)
-    accent.grid(row=0, column=0, rowspan=3, sticky="ns", padx=(0, 10), pady=4)
+    accent.grid(row=0, column=0, rowspan=4, sticky="ns", padx=(0, 10), pady=4)
 
     # Encabezado
     ctk.CTkLabel(card, text=f"📍 {summary['zone']}",
@@ -289,9 +289,24 @@ def _session_card(parent, summary: dict, frame):
                  font=T.FONT_SMALL, text_color=T.TEXT_SECONDARY, anchor="w"
                  ).grid(row=1, column=1, sticky="w", padx=(0, 8))
 
+    # Items farmeados en la sesión
+    session_items = db.get_session_items(summary["session_id"])
+    if session_items:
+        items_text = "  ".join(f"{it['name']} ×{it['quantity']}" for it in session_items)
+        ctk.CTkLabel(card, text=f"🧪 {items_text}",
+                     font=T.FONT_SMALL, text_color=T.TEXT_MUTED, anchor="w",
+                     wraplength=340).grid(row=2, column=1, sticky="w", padx=(0, 8), pady=(2, 0))
+
+    # Notas (si existen)
+    notes = summary.get("notes", "").strip() if summary.get("notes") else ""
+    if notes:
+        ctk.CTkLabel(card, text=f"📝 {notes}",
+                     font=T.FONT_SMALL, text_color=T.TEXT_MUTED, anchor="w",
+                     wraplength=340).grid(row=3, column=1, sticky="w", padx=(0, 8), pady=(2, 0))
+
     # Stats
     stats_row = ctk.CTkFrame(card, fg_color=T.BG_DEEP, corner_radius=4)
-    stats_row.grid(row=2, column=1, sticky="ew", padx=(0, 8), pady=(6, 10))
+    stats_row.grid(row=4, column=1, sticky="ew", padx=(0, 8), pady=(6, 10))
 
     def stat_chip(parent, label, value, color=T.TEXT_PRIMARY):
         f = ctk.CTkFrame(parent, fg_color=T.BG_WIDGET, corner_radius=4)
