@@ -21,8 +21,7 @@ def calculate_session_gross(session_id: int) -> float:
     items = db.get_session_items(session_id)
     total = 0.0
     for item in items:
-        last_price = db.get_last_price(item["id"] if "id" in item else 0)
-        # Buscamos el precio por nombre si el item no tiene price_history directo
+        last_price = db.get_last_price(item["item_id"])
         price = last_price or 0.0
         total += price * item["quantity"]
     return round(total, 2)
@@ -66,6 +65,7 @@ def get_session_summary(session_id: int) -> dict:
         "zone": session["zone"],
         "expansion": session["expansion"],
         "duration_min": session["duration_min"],
+        "notes": session.get("notes", ""),
         "gross_gold": gross,
         "expenses": total_expenses,
         "net_gold": net,

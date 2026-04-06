@@ -109,7 +109,7 @@ def add_item(name: str, expansion: str, category: str) -> int:
     conn = get_connection()
     cursor = conn.execute(
         "INSERT INTO items (name, expansion, category) VALUES (?, ?, ?)",
-        (name.strip(), expansion.strip(), category.strip())
+        (name.strip().title(), expansion.strip(), category.strip())
     )
     conn.commit()
     item_id = cursor.lastrowid
@@ -183,7 +183,7 @@ def get_session_items(session_id: int) -> list:
     """Devuelve los items de una sesión con nombre y cantidad."""
     conn = get_connection()
     rows = conn.execute("""
-        SELECT si.id, si.quantity, i.name, i.expansion, i.category
+        SELECT si.id, si.item_id, si.quantity, i.name, i.expansion, i.category
         FROM session_items si
         JOIN items i ON si.item_id = i.id
         WHERE si.session_id = ?
